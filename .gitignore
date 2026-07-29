@@ -22,3 +22,7 @@ tmp/
 .env.*
 !.env.example
 .vercel/
+
+# Captured video — too heavy for git, and git keeps every version forever.
+*.mp4
+*.webm
