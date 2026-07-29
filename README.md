@@ -2,12 +2,27 @@
 
 A browser-based tactical sniper vertical slice — Three.js and TypeScript, one complete
 mission, **every asset generated in code**. No models, textures, sounds, animations or
-fonts were downloaded, purchased or licensed; the repository contains no binary art assets
-at all. See [ASSET_MANIFEST.md](ASSET_MANIFEST.md) for how each one is made.
+fonts were downloaded, purchased or licensed, and the repository ships no binary art
+assets — the only images in it are the two screenshots below, which are captures of the
+running game. See [ASSET_MANIFEST.md](ASSET_MANIFEST.md) for how each asset is made.
 
 You are on a ridge about 420 m from a reoccupied desert relay station, at a sun elevation of
 11.5°. A coordinator arrives on an irregular circuit. Identify him, take one shot, and get
 off the ridge.
+
+![Scoped on the compound at 510 m — 8x optic, mil-dot holdover ladder, and the live
+magnification / zero / range readout](docs/scoped.jpg)
+
+<sub>Through the glass. The reticle sits on the admin block; the readout gives 8×
+magnification, a 200 m zero and 510 m of measured range, which is the information you have
+to turn into a firing solution. Two guards are in the yard.</sub>
+
+![The overwatch position — the compound 420 m out across the pan, under an 11.5 degree
+sun](docs/overwatch.jpg)
+
+<sub>The problem, unaided. Everything here is generated at load: the terrain, the mesas,
+the sky's Rayleigh and Mie scattering, the compound, the rifle, and the aerial perspective
+thinning the distance.</sub>
 
 ---
 

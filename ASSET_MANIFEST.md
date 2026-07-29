@@ -6,6 +6,10 @@ animation clips**, and no asset-store or third-party art packages of any kind.
 
 This document accounts for how each asset is produced and where the producing code lives.
 
+The only image files in the repository are `docs/scoped.jpg` and `docs/overwatch.jpg`.
+Those are screenshots of the running game, used in the README; they are documentation, not
+inputs, and nothing loads them at runtime.
+
 ---
 
 ## 1. Third-party code (not assets)
