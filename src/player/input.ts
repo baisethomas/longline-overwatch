@@ -384,7 +384,14 @@ export class InputManager {
   // -- gating ----------------------------------------------------------------
   private paused = false;
   private dead = false;
-  private missionActive = true;
+  /**
+   * False until the mission director says otherwise. This used to default to
+   * true, which meant gameplay input was live during Loading and Briefing —
+   * so when the title screen failed to appear, the player could walk and shoot
+   * around a mission that had never started, and nothing looked obviously
+   * broken. Gameplay input should be off until there is gameplay.
+   */
+  private missionActive = false;
   private locked = false;
   private disposed = false;
 
@@ -395,10 +402,26 @@ export class InputManager {
     this.target = options.target;
     this.autoLock = options.autoLock !== false;
 
-    this.target.addEventListener('pointerdown', this.onPointerDown);
+    // MOUSE, NOT POINTER, EVENTS — deliberately.
+    //
+    // `pointerdown` fires only when the pointer transitions from no buttons
+    // held to some button held. Press a SECOND button while the first is down
+    // and the spec reports it as a `pointermove` with an updated `buttons`
+    // bitmask; no `pointerdown` is dispatched at all. Measured in Chrome 150:
+    //
+    //   right pressed          -> pointerdown button=2 buttons=2
+    //   left pressed (right held) -> pointermove button=0 buttons=3   <-- lost
+    //   left pressed alone     -> pointerdown button=0 buttons=1
+    //
+    // ADS is the right button and Fire is the left, so on `pointerdown` the
+    // player could never fire while looking through the scope — the core action
+    // of the game was unreachable. `mousedown`/`mouseup` fire per button
+    // regardless of what else is held, which is exactly the semantics a
+    // keybinding layer needs.
+    this.target.addEventListener('mousedown', this.onPointerDown);
     this.target.addEventListener('contextmenu', this.onContextMenu);
     this.target.addEventListener('wheel', this.onWheel, { passive: false });
-    window.addEventListener('pointerup', this.onPointerUp);
+    window.addEventListener('mouseup', this.onPointerUp);
     window.addEventListener('keydown', this.onKeyDown);
     window.addEventListener('keyup', this.onKeyUp);
     window.addEventListener('blur', this.onBlur);
@@ -620,10 +643,10 @@ export class InputManager {
   dispose(): void {
     if (this.disposed) return;
     this.disposed = true;
-    this.target.removeEventListener('pointerdown', this.onPointerDown);
+    this.target.removeEventListener('mousedown', this.onPointerDown);
     this.target.removeEventListener('contextmenu', this.onContextMenu);
     this.target.removeEventListener('wheel', this.onWheel);
-    window.removeEventListener('pointerup', this.onPointerUp);
+    window.removeEventListener('mouseup', this.onPointerUp);
     window.removeEventListener('keydown', this.onKeyDown);
     window.removeEventListener('keyup', this.onKeyUp);
     window.removeEventListener('blur', this.onBlur);
@@ -676,7 +699,7 @@ export class InputManager {
     for (const action of actions) this.release(action);
   };
 
-  private readonly onPointerDown = (event: PointerEvent): void => {
+  private readonly onPointerDown = (event: MouseEvent): void => {
     if (!this.locked) {
       // The first click is both the pointer-lock gesture and the gesture the
       // WebAudio context needs to resume; there is no other user gesture.
@@ -693,7 +716,7 @@ export class InputManager {
     for (const action of actions) this.press(action);
   };
 
-  private readonly onPointerUp = (event: PointerEvent): void => {
+  private readonly onPointerUp = (event: MouseEvent): void => {
     const actions = CODE_TO_ACTIONS.get(`Mouse${event.button}`);
     if (!actions) return;
     for (const action of actions) this.release(action);

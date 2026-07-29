@@ -262,6 +262,9 @@ export class RifleSystem implements IWeapon, System {
   private pendingKickYaw = 0;
   private residualPitch = 0;
   private residualYaw = 0;
+  /** Bore offset as of the previous fixed step, for render interpolation. */
+  private _prevAimOffsetYaw = 0;
+  private _prevAimOffsetPitch = 0;
   private riseTimer = 0;
   private _recoilPunch = 0;
 
@@ -455,6 +458,13 @@ export class RifleSystem implements IWeapon, System {
   get aimOffsetPitch(): number {
     return this.swayPitch + this.kickPitch + this.residualPitch;
   }
+  /** The same, as of the previous fixed step. See IWeapon for why. */
+  get prevAimOffsetYaw(): number {
+    return this._prevAimOffsetYaw;
+  }
+  get prevAimOffsetPitch(): number {
+    return this._prevAimOffsetPitch;
+  }
   /** Recoil alone, without sway. Presentation uses it for the view kick. */
   get recoilPitchNow(): number {
     return this.kickPitch + this.residualPitch;
@@ -522,6 +532,11 @@ export class RifleSystem implements IWeapon, System {
 
   fixedUpdate(dt: number, elapsed: number): void {
     const alive = this.ctx.player?.alive ?? true;
+
+    // Snapshot the bore offset BEFORE this step disturbs it, so the camera can
+    // interpolate across the step instead of snapping to its end.
+    this._prevAimOffsetYaw = this.aimOffsetYaw;
+    this._prevAimOffsetPitch = this.aimOffsetPitch;
 
     this.updateStateMachine(dt);
     this.updateOptics(dt, alive);

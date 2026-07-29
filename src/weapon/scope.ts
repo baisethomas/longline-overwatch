@@ -112,8 +112,6 @@ export class ScopeOverlay {
   private disposed = false;
 
   private opacityNow = -1;
-  private reticleShiftX = 0;
-  private reticleShiftY = 0;
   private shadowShiftX = 0;
   private shadowShiftY = 0;
   private shadowAlpha = -1;
@@ -507,9 +505,17 @@ export class ScopeOverlay {
 
   private updateReticleShift(): void {
     const tanHalf = this.tanHalfScoped();
-    // The reticle marks where the BORE points, so it moves with sway and
-    // recoil exactly as the rifle does. A positive yaw offset swings the muzzle
-    // to the player's left, which is negative screen x.
+    // How far the bore has wandered off the player's raw look axis, in pixels.
+    //
+    // THE RETICLE IS NO LONGER MOVED BY THIS. It used to be, and that was right
+    // when the camera looked along the player's raw axis while the bore drifted
+    // away from it. The camera now ADDS aimOffset itself (player/controller.ts),
+    // so the optic is bolted to the barrel and the bore projects to exact screen
+    // centre — translating the reticle by the same offset applied it twice, and
+    // at 8-16x the doubled error is what reads as the sight picture juddering.
+    //
+    // The wander is still real and still worth showing, but as the eye box
+    // below: the rifle moving under a fixed eye, not the crosshair sliding.
     const p = this.project(
       -this.rifle.aimOffsetYaw / MRAD,
       this.rifle.aimOffsetPitch / MRAD,
@@ -518,12 +524,6 @@ export class ScopeOverlay {
     );
     const dx = p.x;
     const dy = p.y;
-
-    if (Math.abs(dx - this.reticleShiftX) > 0.12 || Math.abs(dy - this.reticleShiftY) > 0.12) {
-      this.reticleShiftX = dx;
-      this.reticleShiftY = dy;
-      this.reticle.style.transform = `translate3d(${dx.toFixed(2)}px,${dy.toFixed(2)}px,0)`;
-    }
 
     // The eye box. As the rifle wanders under the eye, the exit pupil walks off
     // the optical axis and a dark crescent climbs in from one side. Restrained:

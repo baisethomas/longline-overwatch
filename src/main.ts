@@ -228,6 +228,18 @@ async function boot(): Promise<void> {
   progress(1, 'Ready');
   hideLoading();
 
+  // Raise the title screen.
+  //
+  // Menus only ever opens a panel in response to `mission.stateChanged`, and it
+  // has no case for the initial Loading state — so on a cold boot no panel was
+  // ever shown. That deadlocked the game: the title screen's Begin button is
+  // the only caller of mission.start(), so with no title there was no way to
+  // leave Loading. The player dropped straight into a live world with a mission
+  // that never ran — no briefing, no objectives, no HVT, no extraction — and
+  // could still move and shoot, because InputManager.missionActive defaults to
+  // true and nothing had corrected it yet.
+  menus.showTitle();
+
   const totalSeconds = (performance.now() - bootStart) / 1000;
   const breakdown = timings.map(([n, ms]) => `${n} ${(ms / 1000).toFixed(2)}s`).join('  ');
   const verdict = totalSeconds <= BUDGETS.loadSeconds ? 'within' : 'OVER';

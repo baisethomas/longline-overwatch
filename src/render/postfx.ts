@@ -378,8 +378,11 @@ void main() {
   float n2 = fxValueNoise( p * 1.9 + vec2( -uTime * 0.5, -uTime * 1.9 ) + 17.3 );
   vec2 wobble = vec2( n1 - 0.5, ( n2 - 0.5 ) * 1.6 );
 
+  // 2.6 px of displacement against a ~14 px noise cell put the local vertical
+  // magnification between roughly 0.25x and 1.75x — the image tore rather than
+  // shimmered. Halved, so the same field reads as moving air.
   float zoom = 1.0 + 0.14 * ( uMagnification - 1.0 );
-  vec2 offset = wobble * uStrength * mask * zoom * 2.6 / uResolution;
+  vec2 offset = wobble * uStrength * mask * zoom * 1.2 / uResolution;
   gl_FragColor = texture2D( tInput, clamp( vUv + offset, vec2( 0.0 ), vec2( 1.0 ) ) );
 }
 `;
@@ -804,7 +807,15 @@ export class PostFx {
   /** 0..1 scope coverage and the optic's current magnification. */
   setScope(progress: number, magnification: number): void {
     this.scopeProgress = clamp01(progress);
-    this.magnification = Math.max(1, magnification);
+    // Ramp the magnification the PASSES see with how far into the scope the
+    // player actually is. The rifle publishes its optic setting whether or not
+    // the player is looking through it, so at an 8x setting the heat haze was
+    // running at 1 + 0.14*7 = 1.98x amplitude permanently — including from the
+    // hip, where there is no optic in the way at all. Looking down the ridge at
+    // the compound, that is a doubled distortion across the whole lower frame,
+    // which is the warp.
+    const effective = 1 + (Math.max(1, magnification) - 1) * this.scopeProgress;
+    this.magnification = effective;
   }
 
   /** The eye-adapted exposure the grade should apply. */

@@ -259,6 +259,52 @@ after `reset()` while the borrowed buffer zeroes; the after-action screen render
 from the private tracker; a real shot through the weapon leaves `summary.shotsFired` at 1
 with zero console errors.
 
+### P1–P5 · First human playtest — **five defects, all RESOLVED**
+The first session with a real mouse and keyboard. Every one of these was invisible to the
+automated runs, and two were regressions introduced by earlier fixes in the same session.
+
+**P1 · The rifle could not fire while scoped — BLOCKER.** `pointerdown` fires only on the
+transition from no-buttons-held to some-button-held; a second button pressed while the first
+is down arrives as a `pointermove` with an updated `buttons` bitmask. Measured in Chrome 150:
+`right pressed -> pointerdown button=2`, `left pressed while right held -> pointermove
+button=0 buttons=3`, no `pointerdown` at all. ADS is right-mouse and Fire is left, so the
+core action of the game was unreachable. The trigger was never at fault — the event never
+arrived. Now on `mousedown`/`mouseup`, which fire per button regardless of what else is held.
+This also fixes a latent sticky-latch: `press()` early-returns when an action is already in
+`heldRaw`, so a lost release would have jammed an action on permanently.
+
+**P2 · The mission never started.** `Menus` only opens a panel in response to
+`mission.stateChanged` and had no case for the initial `Loading` state, so no title screen
+was ever shown — and the title's Begin button is the only caller of `mission.start()`.
+Deadlock. The player was dropped into a live world with a mission that never ran: no
+briefing, no objectives, no HVT, no radio, no extraction. It looked playable because
+`InputManager.missionActive` defaulted to `true`. `main.ts` now raises the title at boot, and
+gameplay input stays off until there is gameplay.
+
+**P3 · The sight picture juddered — regression.** `aimOffset` was applied twice to the scoped
+view: once by the camera (`player/controller.ts`, added earlier to stop the reticle lying
+about where the bore pointed) and again by `ScopeOverlay.updateReticleShift`, which was
+correct only before that change. The reticle no longer translates; the camera already carries
+the offset, so the bore projects to exact screen centre. The eye-box shadow still uses the
+wander, which is what it was always for.
+
+**P4 · Pervasive jitter — regression.** `aimOffset` was the only term in the camera read raw
+from the 120 Hz simulation while position, yaw, pitch, lean and eye height were all
+interpolated with `alpha`. It therefore advanced in 0/1/2-step quanta per rendered frame.
+Now interpolated from a previous-step snapshot. Measured scoped and stationary, camera
+second-difference **peak 0.2606 -> 0.0591 mrad, a 4.4x improvement**; mean is unchanged at
+~0.018, which is the expected signature — interpolation removes the discontinuities, not the
+motion.
+
+**P5 · Warping from the ridge.** The heat-haze pass scales its displacement by the optic's
+magnification setting, which the rifle publishes whether or not the player is looking through
+it — so at an 8x setting the haze ran at 1.98x amplitude permanently, including from the hip.
+Across the whole lower frame at 420 m that reads as warping rather than shimmer. The
+magnification the passes see is now ramped by ADS progress (1.00x from the hip), and the
+displacement coefficient is halved from 2.6 to 1.2 px, since 2.6 px against a ~14 px noise
+cell was swinging local vertical magnification between roughly 0.25x and 1.75x — tearing the
+image rather than shimmering it.
+
 ### O4 · Floodlight cabling aliases at range — **LOW**
 `props.unique.cableRubber` is a single merged catenary network spanning 202 × 164 m. At
 400 m the cable is sub-pixel and aliases into a hard, oddly saturated line across the

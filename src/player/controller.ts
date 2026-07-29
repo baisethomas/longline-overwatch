@@ -468,9 +468,15 @@ export class PlayerController implements IPlayer, System {
     // the camera never moved — 0.76 m of unseen, uncorrectable error at 434 m,
     // accumulating with every shot. Rounds two onward walked 100 m long and the
     // player had no way to know why.
+    // Interpolated across the fixed step with alpha, exactly like position,
+    // yaw and pitch above. Read raw, these were the only term in the camera
+    // that advanced in whole 120 Hz quanta while everything around them moved
+    // smoothly — 0, 1 or 2 steps of sway per rendered frame depending on where
+    // the accumulator happened to land. That is the jitter, and the scope
+    // multiplies it because these are true bore angles, not divided by zoom.
     const weapon = this.ctx.weapon;
-    const aimPitch = weapon?.aimOffsetPitch ?? 0;
-    const aimYaw = weapon?.aimOffsetYaw ?? 0;
+    const aimPitch = lerp(weapon?.prevAimOffsetPitch ?? 0, weapon?.aimOffsetPitch ?? 0, alpha);
+    const aimYaw = lerp(weapon?.prevAimOffsetYaw ?? 0, weapon?.aimOffsetYaw ?? 0, alpha);
 
     const roll = -leanValue * PLAYER.leanAngle + bobRoll + tilt * 0.9;
     _euler.set(

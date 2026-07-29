@@ -142,6 +142,17 @@ export interface IWeapon {
    */
   readonly aimOffsetPitch: number;
   readonly aimOffsetYaw: number;
+  /**
+   * The same two angles as of the PREVIOUS fixed step, so the camera can
+   * interpolate them with `alpha` exactly as it interpolates position, yaw and
+   * pitch. Reading the live value straight from a 120 Hz simulation into a
+   * render that may run 0, 1 or 2 steps behind makes the sight picture advance
+   * in quanta — the jitter is the quantisation, and it is worst at high
+   * magnification because these are true bore angles and are not divided down
+   * by the zoom.
+   */
+  readonly prevAimOffsetPitch: number;
+  readonly prevAimOffsetYaw: number;
   /** Effective FOV the main camera should use this frame. */
   readonly cameraFov: number;
   /** Mouse sensitivity multiplier for the current sight state. */
