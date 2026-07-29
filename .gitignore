@@ -1,0 +1,24 @@
+# Dependencies
+node_modules/
+
+# Build output — Vercel builds from source, so this is never committed.
+dist/
+*.tsbuildinfo
+
+# Local scratch. `.p2.*` are throwaway analysis scripts from development
+# (a detection-rate check and its esbuild bundle); nothing imports them.
+.p2.*
+scratch/
+tmp/
+
+# Editor and OS
+.DS_Store
+.vscode/
+.idea/
+*.swp
+
+# Environment and local tooling
+.env
+.env.*
+!.env.example
+.vercel/
